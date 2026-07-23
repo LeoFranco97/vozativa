@@ -1,0 +1,2297 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Demonstração local de atendimento e pesquisa de satisfação pelo WhatsApp.">
+  <title>VozAtiva | Operação WhatsApp</title>
+  <style>
+    :root {
+      --navy: #0b2230;
+      --navy-2: #102f40;
+      --navy-3: #183e4f;
+      --ink: #152c35;
+      --muted: #71858c;
+      --line: #dfe8e7;
+      --canvas: #eef3f2;
+      --panel: #ffffff;
+      --teal: #087d75;
+      --teal-dark: #066a64;
+      --teal-soft: #e4f4f1;
+      --lime: #c8e34f;
+      --lime-soft: #f0f7ca;
+      --wa: #25d366;
+      --wa-dark: #075e54;
+      --wa-chat: #efeae2;
+      --wa-out: #d9fdd3;
+      --danger: #c85656;
+      --warning: #d58d32;
+      --shadow: 0 18px 55px rgba(21, 54, 62, .09);
+    }
+
+    * { box-sizing: border-box; }
+    html { background: var(--canvas); }
+    body {
+      min-width: 320px;
+      margin: 0;
+      background:
+        radial-gradient(circle at 76% -5%, rgba(37, 211, 102, .09), transparent 27%),
+        var(--canvas);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    button, input, textarea { font: inherit; }
+    button { color: inherit; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible {
+      outline: 3px solid rgba(8, 125, 117, .2);
+      outline-offset: 2px;
+    }
+    button:disabled { cursor: not-allowed; opacity: .52; }
+    [hidden] { display: none !important; }
+
+    .app { min-height: 100vh; display: grid; grid-template-columns: 235px minmax(0, 1fr); }
+    .sidebar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 25px 17px 18px;
+      overflow-y: auto;
+      color: #edf7f5;
+      background:
+        radial-gradient(circle at 15% 2%, rgba(37, 211, 102, .14), transparent 27%),
+        var(--navy);
+    }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 0 9px 30px; }
+    .brand-mark {
+      width: 39px;
+      height: 39px;
+      display: grid;
+      place-items: center;
+      border-radius: 13px 13px 13px 4px;
+      background: var(--lime);
+      color: var(--navy);
+      font-weight: 950;
+      letter-spacing: -.07em;
+      transform: rotate(-3deg);
+      box-shadow: 0 8px 25px rgba(0, 0, 0, .13);
+    }
+    .brand-copy { min-width: 0; }
+    .brand-copy strong { display: block; font-size: 17px; letter-spacing: -.035em; }
+    .brand-copy small { color: #91acb4; font-size: 9px; }
+    .nav-label {
+      margin: 0 11px 9px;
+      color: #6f9099;
+      font-size: 8px;
+      font-weight: 900;
+      letter-spacing: .17em;
+    }
+    .nav { display: grid; gap: 3px; }
+    .nav-button {
+      position: relative;
+      width: 100%;
+      min-height: 45px;
+      display: grid;
+      grid-template-columns: 30px 1fr auto;
+      align-items: center;
+      gap: 7px;
+      padding: 0 12px;
+      border: 0;
+      border-radius: 11px;
+      background: transparent;
+      color: #a9c0c6;
+      cursor: pointer;
+      text-align: left;
+      transition: .16s ease;
+    }
+    .nav-button:hover { background: rgba(255, 255, 255, .05); color: #fff; }
+    .nav-button.active { background: rgba(255, 255, 255, .09); color: #fff; font-weight: 760; }
+    .nav-button.active::before {
+      position: absolute;
+      left: -17px;
+      width: 4px;
+      height: 25px;
+      border-radius: 0 6px 6px 0;
+      background: var(--lime);
+      content: "";
+    }
+    .nav-icon {
+      width: 27px;
+      height: 27px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, .055);
+      font-size: 12px;
+      font-weight: 900;
+    }
+    .nav-button b {
+      min-width: 23px;
+      padding: 3px 6px;
+      border-radius: 999px;
+      background: rgba(200, 227, 79, .14);
+      color: var(--lime);
+      font-size: 9px;
+      text-align: center;
+    }
+    .sidebar-card {
+      margin-top: auto;
+      padding: 15px;
+      border: 1px solid rgba(255, 255, 255, .08);
+      border-radius: 14px;
+      background: rgba(255, 255, 255, .045);
+    }
+    .sidebar-card-head { display: flex; align-items: center; gap: 8px; font-size: 10px; font-weight: 760; }
+    .live-dot {
+      position: relative;
+      width: 7px;
+      height: 7px;
+      flex: 0 0 auto;
+      border-radius: 50%;
+      background: #92dc72;
+      box-shadow: 0 0 0 4px rgba(146, 220, 114, .12);
+    }
+    .sidebar-card > p { margin: 6px 0 13px 15px; color: #8da6ae; font-size: 9px; line-height: 1.55; }
+    .hours {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 7px 10px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, .08);
+      font-size: 8px;
+    }
+    .hours span { color: #75929b; }
+    .operator {
+      display: grid;
+      grid-template-columns: 34px 1fr;
+      align-items: center;
+      gap: 10px;
+      margin-top: 15px;
+      padding: 15px 7px 0;
+      border-top: 1px solid rgba(255, 255, 255, .07);
+    }
+    .operator-avatar, .avatar {
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      font-weight: 900;
+    }
+    .operator-avatar { width: 34px; height: 34px; background: #d7e6e5; color: #1a3c46; font-size: 9px; }
+    .operator strong { display: block; font-size: 10px; }
+    .operator small { color: #78949d; font-size: 8px; }
+
+    .workspace { min-width: 0; }
+    .topbar {
+      min-height: 83px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 16px clamp(19px, 2.7vw, 38px);
+      border-bottom: 1px solid #dfe7e6;
+      background: rgba(255, 255, 255, .83);
+      backdrop-filter: blur(16px);
+    }
+    .topbar-title { min-width: 0; }
+    .eyebrow {
+      display: block;
+      margin-bottom: 5px;
+      color: #789095;
+      font-size: 7px;
+      font-weight: 900;
+      letter-spacing: .17em;
+    }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { margin-bottom: 0; color: #102d37; font-size: clamp(21px, 2vw, 27px); letter-spacing: -.045em; }
+    h2 { margin-bottom: 0; font-size: 18px; letter-spacing: -.035em; }
+    h3 { margin-bottom: 0; font-size: 12px; letter-spacing: -.02em; }
+    .top-actions { margin-left: auto; display: flex; align-items: center; gap: 9px; }
+    .local-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 11px;
+      border: 1px solid #d5e5e0;
+      border-radius: 999px;
+      background: #f3faf7;
+      color: #477068;
+      font-size: 8px;
+      font-weight: 800;
+    }
+    .local-badge::before {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--wa);
+      content: "";
+    }
+    .outline-button, .primary-button, .danger-button, .soft-button, .icon-button {
+      min-height: 39px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 0 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 9px;
+      font-weight: 800;
+      text-decoration: none;
+      transition: .16s ease;
+    }
+    .outline-button, .icon-button { border: 1px solid var(--line); background: #fff; color: #526c73; }
+    .primary-button { border: 0; background: var(--navy); color: #fff; box-shadow: 0 8px 20px rgba(11, 34, 48, .15); }
+    .danger-button { border: 1px solid #efdddd; background: #fff8f8; color: #a34848; }
+    .soft-button { border: 0; background: var(--teal-soft); color: var(--teal-dark); }
+    .outline-button:hover, .icon-button:hover { border-color: #bdcecc; background: #f9fbfb; }
+    .primary-button:hover { transform: translateY(-1px); box-shadow: 0 11px 25px rgba(11, 34, 48, .2); }
+    .icon-button { width: 39px; padding: 0; }
+
+    .view { padding: 20px clamp(18px, 2.7vw, 38px) 34px; }
+    .demo-note {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      margin-bottom: 14px;
+      padding: 11px 14px;
+      border: 1px solid #d9e6e3;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, .72);
+      color: #60777d;
+      font-size: 8px;
+      line-height: 1.45;
+    }
+    .demo-note strong { color: #284a51; }
+    .demo-note-icon {
+      width: 25px;
+      height: 25px;
+      flex: 0 0 auto;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      background: var(--lime-soft);
+      color: #60721c;
+      font-weight: 900;
+    }
+
+    .service-grid {
+      min-height: calc(100vh - 151px);
+      display: grid;
+      grid-template-columns: 235px minmax(390px, 1fr) 335px;
+      gap: 13px;
+    }
+    .panel {
+      min-width: 0;
+      overflow: hidden;
+      border: 1px solid rgba(205, 218, 216, .88);
+      border-radius: 17px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+    }
+    .panel-head {
+      min-height: 69px;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 15px 17px;
+      border-bottom: 1px solid #e8eeee;
+    }
+    .panel-head > div { min-width: 0; }
+    .panel-head p { margin: 4px 0 0; color: var(--muted); font-size: 8px; }
+    .connected {
+      margin-left: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 8px;
+      border-radius: 999px;
+      background: #ebf8ef;
+      color: #317149;
+      font-size: 7px;
+      font-weight: 850;
+    }
+    .connected::before { width: 6px; height: 6px; border-radius: 50%; background: var(--wa); content: ""; }
+
+    .inbox-panel { display: flex; flex-direction: column; }
+    .inbox-tools { padding: 12px 14px 7px; }
+    .mini-search {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 0 10px;
+      border: 1px solid #e2eae9;
+      border-radius: 10px;
+      background: #f8faf9;
+      color: #8a9b9f;
+    }
+    .mini-search input { width: 100%; height: 34px; border: 0; outline: 0; background: transparent; color: var(--ink); font-size: 9px; }
+    .inbox-tabs { display: flex; gap: 4px; padding: 7px 14px 10px; }
+    .inbox-tab {
+      flex: 1;
+      padding: 7px 4px;
+      border: 0;
+      border-radius: 8px;
+      background: #f1f5f4;
+      color: #778a8e;
+      cursor: pointer;
+      font-size: 7px;
+      font-weight: 800;
+    }
+    .inbox-tab.active { background: var(--navy); color: #fff; }
+    .inbox-list { display: grid; }
+    .conversation-row {
+      width: 100%;
+      min-height: 80px;
+      display: grid;
+      grid-template-columns: 39px 1fr auto;
+      align-items: center;
+      gap: 9px;
+      padding: 12px 14px;
+      border: 0;
+      border-top: 1px solid #edf1f0;
+      background: #fff;
+      cursor: pointer;
+      text-align: left;
+    }
+    .conversation-row:hover { background: #f8fbfa; }
+    .conversation-row.selected { background: #f1f8f6; box-shadow: inset 3px 0 var(--teal); }
+    .avatar {
+      width: 38px;
+      height: 38px;
+      background: #dfeae7;
+      color: #406068;
+      font-size: 9px;
+    }
+    .avatar.green { background: #dcf3e1; color: #39734c; }
+    .avatar.gold { background: #f4ead4; color: #8a683d; }
+    .conversation-copy { min-width: 0; }
+    .conversation-copy strong, .conversation-copy small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .conversation-copy strong { font-size: 9px; }
+    .conversation-copy small { margin-top: 5px; color: #839398; font-size: 7px; }
+    .conversation-meta { align-self: start; padding-top: 2px; text-align: right; }
+    .conversation-meta time { display: block; color: #9aa7a9; font-size: 7px; }
+    .unread { display: inline-grid; min-width: 17px; height: 17px; place-items: center; margin-top: 8px; border-radius: 999px; background: var(--wa); color: #fff; font-size: 7px; font-weight: 900; }
+    .tiny-status { display: inline-flex; margin-top: 8px; padding: 4px 6px; border-radius: 999px; background: #eef3f2; color: #718286; font-size: 6px; font-weight: 850; }
+    .queue-footer {
+      margin-top: auto;
+      padding: 14px;
+      border-top: 1px solid #e7eeee;
+      background: #fafcfc;
+      color: #76888c;
+      font-size: 7px;
+      line-height: 1.5;
+    }
+    .queue-footer b { display: block; margin-bottom: 3px; color: #35525a; font-size: 8px; }
+
+    .agent-panel { display: flex; flex-direction: column; }
+    .agent-avatar { position: relative; }
+    .agent-avatar::after {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: 8px;
+      height: 8px;
+      border: 2px solid #fff;
+      border-radius: 50%;
+      background: var(--wa);
+      content: "";
+    }
+    .agent-title { min-width: 0; }
+    .agent-title strong { display: block; overflow: hidden; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+    .agent-title small { display: block; margin-top: 4px; color: #7b8c90; font-size: 7px; }
+    .protocol {
+      margin-left: auto;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: #f1f5f4;
+      color: #6d7f83;
+      font-size: 7px;
+      font-weight: 800;
+    }
+    .chat-reset-button {
+      min-height: 30px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 0 9px;
+      border: 1px solid #dfe7e6;
+      border-radius: 8px;
+      background: #fff;
+      color: #61767c;
+      cursor: pointer;
+      font-size: 7px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .chat-reset-button:hover { border-color: #bad1cd; background: #f4faf8; color: var(--teal-dark); }
+    .stage-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 10px 16px;
+      border-bottom: 1px solid #e9efee;
+      background: #fbfcfc;
+    }
+    .stage { position: relative; display: grid; justify-items: center; gap: 5px; color: #9aa7a9; font-size: 6px; font-weight: 800; }
+    .stage:not(:last-child)::after {
+      position: absolute;
+      top: 5px;
+      left: calc(50% + 7px);
+      width: calc(100% - 14px);
+      height: 2px;
+      background: #dfe7e6;
+      content: "";
+    }
+    .stage i {
+      position: relative;
+      z-index: 1;
+      width: 11px;
+      height: 11px;
+      border: 2px solid #d5dfdd;
+      border-radius: 50%;
+      background: #fff;
+    }
+    .stage.done, .stage.active { color: #39726a; }
+    .stage.done i, .stage.active i { border-color: var(--teal); background: var(--teal); }
+    .stage.done:not(:last-child)::after { background: var(--teal); }
+    .stage.active i { box-shadow: 0 0 0 4px rgba(8, 125, 117, .12); }
+
+    .agent-chat {
+      flex: 1;
+      min-height: 320px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+      padding: 18px;
+      background:
+        linear-gradient(rgba(255, 255, 255, .92), rgba(255, 255, 255, .92)),
+        radial-gradient(circle at 20% 25%, #dbe9e5 1px, transparent 1px);
+      background-size: auto, 17px 17px;
+    }
+    .date-chip, .system-message {
+      align-self: center;
+      max-width: 84%;
+      padding: 6px 9px;
+      border-radius: 8px;
+      background: #eef4f3;
+      color: #74868a;
+      font-size: 6px;
+      line-height: 1.45;
+      text-align: center;
+    }
+    .system-message { background: #fff4d9; color: #77633e; }
+    .agent-message {
+      max-width: 78%;
+      padding: 9px 11px 7px;
+      border: 1px solid #e2e9e8;
+      border-radius: 4px 12px 12px 12px;
+      background: #fff;
+      box-shadow: 0 4px 12px rgba(22, 57, 63, .035);
+    }
+    .agent-message.out { align-self: flex-end; border-color: #cae2dc; border-radius: 12px 4px 12px 12px; background: #edf8f5; }
+    .agent-message.bot { align-self: flex-end; border-color: #dfe8bd; background: #f8fbe8; }
+    .message-author { display: block; margin-bottom: 4px; color: var(--teal); font-size: 6px; font-weight: 900; letter-spacing: .04em; text-transform: uppercase; }
+    .agent-message.bot .message-author { color: #728128; }
+    .agent-message p { margin: 0; color: #2a4249; font-size: 8px; line-height: 1.55; white-space: pre-wrap; }
+    .message-time { display: block; margin-top: 4px; color: #9aa6a8; font-size: 6px; text-align: right; }
+    .template-tag { display: inline-flex; margin-top: 6px; padding: 4px 6px; border-radius: 6px; background: #e8f2ef; color: #477069; font-size: 6px; font-weight: 850; }
+
+    .agent-actions { border-top: 1px solid #e5eceb; background: #fff; }
+    .quick-replies {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 10px 14px 7px;
+    }
+    .quick-reply {
+      flex: 0 0 auto;
+      padding: 6px 8px;
+      border: 1px solid #dce7e5;
+      border-radius: 8px;
+      background: #f8fbfa;
+      color: #587078;
+      cursor: pointer;
+      font-size: 7px;
+      font-weight: 760;
+    }
+    .quick-reply:hover { border-color: #b9d5cf; color: var(--teal-dark); }
+    .agent-composer { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 7px 14px 10px; }
+    .agent-composer input {
+      min-width: 0;
+      height: 39px;
+      padding: 0 12px;
+      border: 1px solid #dce6e4;
+      border-radius: 10px;
+      outline: 0;
+      color: var(--ink);
+      font-size: 8px;
+    }
+    .agent-composer button { width: 39px; height: 39px; padding: 0; border: 0; border-radius: 10px; background: var(--teal); color: #fff; cursor: pointer; font-weight: 900; }
+    .finish-bar { display: flex; align-items: center; gap: 8px; padding: 0 14px 13px; }
+    .finish-bar p { margin: 0 auto 0 0; color: #8a989b; font-size: 6px; line-height: 1.35; }
+    .finish-bar button { min-height: 34px; }
+
+    .phone-panel { min-height: 640px; display: grid; place-items: center; padding: 14px; background: linear-gradient(160deg, #e8f1ef, #f7faf9 48%, #e9f3ed); }
+    .phone-caption {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 9px;
+      padding: 0 4px;
+      color: #587178;
+      font-size: 7px;
+      font-weight: 800;
+    }
+    .phone-caption span:last-child { color: #7c9094; font-weight: 650; }
+    .phone {
+      position: relative;
+      width: min(100%, 310px);
+      height: 610px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border: 7px solid #18272c;
+      border-radius: 35px;
+      background: var(--wa-chat);
+      box-shadow: 0 25px 55px rgba(18, 50, 54, .24);
+    }
+    .phone::before {
+      position: absolute;
+      z-index: 12;
+      top: 7px;
+      left: 50%;
+      width: 72px;
+      height: 17px;
+      border-radius: 999px;
+      background: #18272c;
+      content: "";
+      transform: translateX(-50%);
+    }
+    .phone-status {
+      height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 16px 0;
+      background: var(--wa-dark);
+      color: #fff;
+      font-size: 7px;
+      font-weight: 800;
+    }
+    .phone-header {
+      min-height: 54px;
+      display: grid;
+      grid-template-columns: auto 34px 1fr auto;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 10px;
+      background: var(--wa-dark);
+      color: #fff;
+    }
+    .back-arrow { font-size: 17px; line-height: 1; }
+    .business-avatar { width: 33px; height: 33px; display: grid; place-items: center; border-radius: 50%; background: var(--lime); color: var(--navy); font-size: 9px; font-weight: 950; }
+    .phone-header-copy { min-width: 0; }
+    .phone-header-copy strong { display: block; overflow: hidden; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+    .phone-header-copy small { color: #c5ddd8; font-size: 6px; }
+    .phone-header-actions { display: flex; gap: 11px; font-size: 11px; }
+    .encryption {
+      align-self: center;
+      max-width: 87%;
+      margin: 10px 0 4px;
+      padding: 6px 8px;
+      border-radius: 7px;
+      background: #fff5c7;
+      color: #6e674e;
+      font-size: 5px;
+      line-height: 1.4;
+      text-align: center;
+    }
+    .phone-chat {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      overflow-y: auto;
+      padding: 0 8px 9px;
+      background:
+        linear-gradient(rgba(239, 234, 226, .88), rgba(239, 234, 226, .88)),
+        radial-gradient(circle at 15% 30%, #c9c1b5 1px, transparent 1px);
+      background-size: auto, 19px 19px;
+      scrollbar-width: thin;
+    }
+    .phone-day {
+      align-self: center;
+      margin-top: 5px;
+      padding: 4px 7px;
+      border-radius: 6px;
+      background: #f6f7f7;
+      color: #708085;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, .08);
+      font-size: 5px;
+      font-weight: 750;
+    }
+    .wa-message {
+      position: relative;
+      max-width: 83%;
+      padding: 7px 8px 5px;
+      border-radius: 3px 8px 8px 8px;
+      background: #fff;
+      color: #26383d;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, .1);
+      font-size: 7px;
+      line-height: 1.47;
+      white-space: pre-wrap;
+    }
+    .wa-message.out { align-self: flex-end; border-radius: 8px 3px 8px 8px; background: var(--wa-out); }
+    .wa-message .wa-time { float: right; margin: 4px 0 0 8px; color: #879497; font-size: 5px; white-space: nowrap; }
+    .wa-message.out .wa-time::after { margin-left: 2px; color: #3f8eb0; content: "✓✓"; letter-spacing: -1px; }
+    .wa-template {
+      width: 96%;
+      max-width: 96%;
+      padding: 0;
+      overflow: hidden;
+    }
+    .wa-template-body { padding: 9px 9px 7px; }
+    .wa-template-title { display: block; margin-bottom: 5px; font-size: 8px; }
+    .wa-template p { margin: 0; font-size: 7px; line-height: 1.45; }
+    .wa-cta {
+      width: 100%;
+      min-height: 31px;
+      border: 0;
+      border-top: 1px solid #e5e9e8;
+      background: #fff;
+      color: #1684b3;
+      cursor: pointer;
+      font-size: 7px;
+      font-weight: 800;
+    }
+    .wa-cta:hover { background: #f8fbfb; }
+    .wa-survey-label {
+      display: block;
+      margin: 8px 0 5px;
+      color: #75868a;
+      font-size: 5px;
+      font-weight: 850;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+    }
+    .wa-score-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      border-top: 1px solid #e5e9e8;
+      background: #fff;
+    }
+    .wa-score-button {
+      min-width: 0;
+      min-height: 38px;
+      display: grid;
+      place-items: center;
+      gap: 1px;
+      padding: 4px 2px;
+      border: 0;
+      border-right: 1px solid #edf0ef;
+      background: #fff;
+      color: var(--wa-dark);
+      cursor: pointer;
+      font-size: 6px;
+      font-weight: 900;
+    }
+    .wa-score-button:last-child { border-right: 0; }
+    .wa-score-button:hover { background: #f0faf4; }
+    .wa-score-button span { font-size: 12px; line-height: 1; }
+    .wa-choice-stack { display: grid; margin-top: 7px; border-top: 1px solid #e6eae9; }
+    .wa-choice-button {
+      min-height: 30px;
+      padding: 0 8px;
+      border: 0;
+      border-bottom: 1px solid #edf0ef;
+      background: #fff;
+      color: #1684b3;
+      cursor: pointer;
+      font-size: 7px;
+      font-weight: 800;
+      text-align: center;
+    }
+    .wa-choice-button:last-child { border-bottom: 0; }
+    .wa-choice-button:hover { background: #f7fbfb; }
+    .wa-score-button:disabled, .wa-choice-button:disabled { color: #9aa7a9; background: #f5f6f6; opacity: .72; }
+    .wa-survey-form { display: block; padding: 0 9px 10px; }
+    .wa-form-question { margin-top: 9px; padding-top: 8px; border-top: 1px solid #e8eceb; }
+    .wa-form-question > b { display: block; margin-bottom: 7px; color: #334a51; font-size: 8px; }
+    .wa-form-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+    .wa-form-options.scores { grid-template-columns: repeat(5, 1fr); }
+    .wa-native-input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .wa-form-option {
+      min-height: 38px;
+      display: grid;
+      place-items: center;
+      padding: 4px 3px;
+      border: 1px solid #dce6e3;
+      border-radius: 7px;
+      background: #fff;
+      color: #587078;
+      cursor: pointer;
+      font-size: 7px;
+      font-weight: 800;
+      line-height: 1.2;
+      text-align: center;
+      touch-action: manipulation;
+      user-select: none;
+    }
+    .wa-form-option:hover { border-color: #7db8aa; background: #f2faf7; }
+    .wa-native-input:checked + .wa-form-option {
+      border-color: var(--wa-dark);
+      background: #dff5e6;
+      color: var(--wa-dark);
+      box-shadow: inset 0 0 0 1px var(--wa-dark);
+    }
+    .wa-native-input:focus-visible + .wa-form-option { outline: 2px solid #1684b3; outline-offset: 1px; }
+    .wa-form-option span { display: block; margin-bottom: 2px; font-size: 15px; }
+    .wa-form-comment {
+      width: 100%;
+      min-height: 62px;
+      resize: vertical;
+      padding: 7px 8px;
+      border: 1px solid #dce6e3;
+      border-radius: 8px;
+      outline: 0;
+      color: #344950;
+      background: #fff;
+      font-size: 8px;
+      line-height: 1.4;
+    }
+    .wa-form-comment:focus { border-color: var(--wa-dark); }
+    .wa-form-submit {
+      width: 100%;
+      min-height: 42px;
+      margin-top: 9px;
+      border: 0;
+      border-radius: 8px;
+      background: var(--wa-dark);
+      color: #fff;
+      cursor: pointer;
+      font-size: 8px;
+      font-weight: 900;
+      touch-action: manipulation;
+    }
+    .wa-form-submit:hover { background: #064d45; }
+    .wa-answer-sent {
+      margin-top: 8px;
+      padding: 8px 9px;
+      border-top: 1px solid #dfe8e5;
+      background: #eef8f1;
+      color: #39704c;
+      font-size: 7px;
+      font-weight: 850;
+      text-align: center;
+    }
+    .wa-step-hint {
+      display: block;
+      margin-top: 7px;
+      color: #74868a;
+      font-size: 6px;
+      line-height: 1.4;
+      text-align: center;
+    }
+    .wa-comment-actions { display: grid; grid-template-columns: 1fr; gap: 6px; margin-top: 8px; }
+    .wa-comment-skip {
+      min-height: 34px;
+      border: 1px solid #cfdcda;
+      border-radius: 8px;
+      background: #fff;
+      color: #60757b;
+      cursor: pointer;
+      font-size: 7px;
+      font-weight: 850;
+    }
+    .wa-send-note {
+      margin: 9px 2px 0;
+      color: #708388;
+      font-size: 6px;
+      line-height: 1.45;
+      text-align: center;
+    }
+    .wa-survey-complete { padding: 10px 9px 11px; border-top: 1px solid #e7eceb; color: #3d6752; background: #f0faf3; font-size: 7px; line-height: 1.5; }
+    .wa-survey-complete b { display: block; margin-bottom: 3px; color: #235c3d; font-size: 8px; }
+    .wa-survey-complete button { margin-top: 8px; padding: 6px 8px; border: 1px solid #acd3b8; border-radius: 7px; background: #fff; color: #2f6c47; cursor: pointer; font-size: 6px; font-weight: 850; }
+    .phone-composer {
+      display: grid;
+      grid-template-columns: 1fr 35px;
+      gap: 5px;
+      padding: 6px;
+      background: #f0f2f3;
+    }
+    .phone-input-wrap {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      padding: 0 9px;
+      border-radius: 999px;
+      background: #fff;
+      color: #829094;
+      font-size: 11px;
+    }
+    .phone-input-wrap input { min-width: 0; height: 35px; border: 0; outline: 0; background: transparent; color: #263c42; font-size: 7px; }
+    .phone-send { width: 35px; height: 35px; border: 0; border-radius: 50%; background: var(--wa-dark); color: #fff; cursor: pointer; font-size: 11px; }
+    .rating-sheet {
+      position: absolute;
+      z-index: 20;
+      inset: auto 0 0;
+      padding: 10px 10px 16px;
+      border-radius: 18px 18px 0 0;
+      background: #fff;
+      box-shadow: 0 -18px 45px rgba(0, 0, 0, .22);
+      animation: sheetUp .22s ease both;
+    }
+    .rating-sheet::before { display: block; width: 34px; height: 3px; margin: 0 auto 10px; border-radius: 999px; background: #d7dfde; content: ""; }
+    .rating-sheet h3 { font-size: 10px; text-align: center; }
+    .rating-sheet > p { margin: 4px 0 9px; color: #77878a; font-size: 6px; text-align: center; }
+    .rating-option {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 27px 1fr auto;
+      align-items: center;
+      gap: 8px;
+      padding: 7px;
+      border: 0;
+      border-top: 1px solid #edf1f0;
+      background: #fff;
+      cursor: pointer;
+      text-align: left;
+    }
+    .rating-option:hover { background: #f5faf8; }
+    .rating-number { width: 25px; height: 25px; display: grid; place-items: center; border-radius: 50%; background: #edf6f3; color: var(--teal-dark); font-size: 8px; font-weight: 900; }
+    .rating-option b { font-size: 7px; }
+    .rating-option small { color: #829195; font-size: 6px; }
+    .rating-emoji { font-size: 13px; }
+    .sheet-overlay { position: absolute; z-index: 19; inset: 0; border: 0; background: rgba(12, 30, 35, .38); }
+    @keyframes sheetUp { from { transform: translateY(20px); opacity: 0; } }
+
+    .page-heading {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 18px;
+    }
+    .page-heading p { max-width: 670px; margin: 7px 0 0; color: #71858b; font-size: 9px; line-height: 1.55; }
+    .metric-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 13px; margin-bottom: 14px; }
+    .metric {
+      min-height: 116px;
+      display: grid;
+      grid-template-columns: 38px 1fr;
+      align-content: start;
+      gap: 12px;
+      padding: 20px;
+      border: 1px solid rgba(206, 218, 216, .9);
+      border-radius: 16px;
+      background: #fff;
+      box-shadow: 0 10px 27px rgba(24, 66, 70, .05);
+    }
+    .metric.dark { border-color: transparent; background: var(--navy); color: #fff; }
+    .metric-icon { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 11px; background: var(--teal-soft); color: var(--teal); font-size: 13px; font-weight: 900; }
+    .metric.dark .metric-icon { background: rgba(200, 227, 79, .14); color: var(--lime); }
+    .metric p { margin: 1px 0 5px; color: #74868a; font-size: 7px; font-weight: 850; letter-spacing: .06em; text-transform: uppercase; }
+    .metric.dark p { color: #8eabb3; }
+    .metric strong { display: block; font-size: 26px; letter-spacing: -.055em; line-height: 1; }
+    .metric small { display: block; margin-top: 8px; color: #839397; font-size: 7px; }
+    .metric.dark small { color: #9bb0b6; }
+
+    .automation-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(300px, .8fr); gap: 14px; }
+    .content-panel { padding: 21px; }
+    .content-panel-head { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+    .content-panel-head > div { min-width: 0; }
+    .content-panel-head p { margin: 5px 0 0; color: #7e8f93; font-size: 8px; }
+    .switch { position: relative; width: 39px; height: 23px; margin-left: auto; }
+    .switch input { position: absolute; opacity: 0; }
+    .switch i { position: absolute; inset: 0; border-radius: 999px; background: #cad5d3; cursor: pointer; transition: .18s; }
+    .switch i::after { position: absolute; top: 3px; left: 3px; width: 17px; height: 17px; border-radius: 50%; background: #fff; box-shadow: 0 2px 5px rgba(0, 0, 0, .16); content: ""; transition: .18s; }
+    .switch input:checked + i { background: var(--teal); }
+    .switch input:checked + i::after { transform: translateX(16px); }
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-bottom: 21px;
+    }
+    .flow-step {
+      position: relative;
+      min-height: 108px;
+      padding: 13px 11px;
+      border: 1px solid #e0e8e7;
+      border-radius: 12px;
+      background: #fbfdfc;
+    }
+    .flow-step:not(:last-child)::after {
+      position: absolute;
+      z-index: 2;
+      top: 50%;
+      right: -12px;
+      width: 15px;
+      height: 15px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: var(--teal);
+      color: #fff;
+      content: "›";
+      font-size: 11px;
+      font-weight: 900;
+      transform: translateY(-50%);
+    }
+    .flow-step span { width: 25px; height: 25px; display: grid; place-items: center; margin-bottom: 10px; border-radius: 8px; background: var(--teal-soft); color: var(--teal-dark); font-size: 8px; font-weight: 900; }
+    .flow-step b { display: block; font-size: 8px; }
+    .flow-step small { display: block; margin-top: 5px; color: #809095; font-size: 6px; line-height: 1.45; }
+    .rules { display: grid; gap: 8px; }
+    .rule {
+      display: grid;
+      grid-template-columns: 92px 1fr;
+      gap: 12px;
+      padding: 11px 12px;
+      border: 1px solid #e4ebea;
+      border-radius: 10px;
+      background: #fff;
+    }
+    .rule code { color: var(--teal-dark); font-family: inherit; font-size: 7px; font-weight: 900; }
+    .rule p { margin: 0; color: #60777d; font-size: 7px; line-height: 1.5; }
+    .market-note {
+      margin-top: 16px;
+      padding: 13px 14px;
+      border-left: 3px solid var(--lime);
+      border-radius: 8px;
+      background: #f7f9eb;
+      color: #627047;
+      font-size: 7px;
+      line-height: 1.55;
+    }
+    .market-note b { color: #3f5224; }
+    .template-preview {
+      overflow: hidden;
+      border-radius: 13px;
+      background: var(--wa-chat);
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .04);
+    }
+    .template-preview-head { padding: 11px 13px; background: var(--wa-dark); color: #fff; font-size: 8px; font-weight: 850; }
+    .template-preview-chat { min-height: 210px; padding: 16px 12px; }
+    .template-bubble {
+      width: 86%;
+      overflow: hidden;
+      border-radius: 4px 10px 10px 10px;
+      background: #fff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, .12);
+      color: #34464b;
+    }
+    .template-bubble > div { padding: 12px; }
+    .template-bubble b { display: block; margin-bottom: 6px; font-size: 9px; }
+    .template-bubble p { margin: 0; font-size: 8px; line-height: 1.5; }
+    .template-bubble button { width: 100%; min-height: 35px; border: 0; border-top: 1px solid #e8eceb; background: #fff; color: #1784b3; font-size: 8px; font-weight: 850; }
+    .compliance-list { display: grid; gap: 8px; margin-top: 16px; }
+    .compliance-item { display: grid; grid-template-columns: 24px 1fr; gap: 9px; align-items: start; }
+    .compliance-item span { width: 23px; height: 23px; display: grid; place-items: center; border-radius: 7px; background: var(--teal-soft); color: var(--teal); font-size: 8px; font-weight: 900; }
+    .compliance-item b { display: block; font-size: 8px; }
+    .compliance-item small { display: block; margin-top: 3px; color: #7d8e92; font-size: 6px; line-height: 1.45; }
+
+    .report-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(290px, .75fr); gap: 14px; }
+    .report-panel { min-height: 400px; }
+    .report-toolbar { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+    .database-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 999px;
+      background: #edf8f1;
+      color: #447253;
+      font-size: 7px;
+      font-weight: 800;
+    }
+    .database-status::before { width: 6px; height: 6px; border-radius: 50%; background: var(--wa); content: ""; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 12px 10px; border-bottom: 1px solid #e9efee; text-align: left; }
+    th { background: #fafcfc; color: #879699; font-size: 6px; font-weight: 900; letter-spacing: .09em; text-transform: uppercase; }
+    td { color: #486067; font-size: 7px; }
+    td strong { color: #213c44; font-size: 8px; }
+    .score-pill { display: inline-flex; align-items: center; gap: 4px; padding: 5px 7px; border-radius: 999px; background: var(--lime-soft); color: #5d6d20; font-weight: 900; }
+    .empty-state { padding: 50px 20px; color: #809195; font-size: 8px; text-align: center; }
+    .chart-card { padding: 19px; }
+    .score-big { display: flex; align-items: end; gap: 7px; margin: 16px 0 20px; }
+    .score-big strong { font-size: 44px; line-height: .85; letter-spacing: -.07em; }
+    .score-big span { color: #7c8d90; font-size: 8px; }
+    .breakdown { display: grid; gap: 9px; }
+    .breakdown-row { display: grid; grid-template-columns: 48px 1fr 28px; align-items: center; gap: 8px; color: #728489; font-size: 7px; }
+    .bar { height: 7px; overflow: hidden; border-radius: 999px; background: #edf1f0; }
+    .bar i { display: block; height: 100%; border-radius: inherit; background: var(--teal); transition: width .35s ease; }
+    .storage-note { margin-top: 18px; padding: 12px; border-radius: 10px; background: #f4f7f6; color: #728489; font-size: 7px; line-height: 1.55; }
+    .storage-note b { color: #38545b; }
+
+    .pdf-report {
+      width: min(100%, 1080px);
+      margin: 0 auto;
+      overflow: hidden;
+      border: 1px solid #dce5e3;
+      border-radius: 17px;
+      background: #fff;
+      box-shadow: var(--shadow);
+    }
+    .pdf-report-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 30px 32px 25px;
+      border-bottom: 4px solid var(--lime);
+      background: var(--navy);
+      color: #fff;
+    }
+    .pdf-brand { display: flex; align-items: center; gap: 11px; color: var(--lime); font-size: 15px; font-weight: 900; }
+    .pdf-brand span { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px 10px 10px 3px; background: var(--lime); color: var(--navy); font-size: 9px; }
+    .pdf-report-header h2 { margin: 15px 0 7px; color: #fff; font-size: 27px; }
+    .pdf-report-header p { margin: 0; color: #a9bec4; font-size: 9px; }
+    .pdf-meta { color: #a9bec4; font-size: 8px; line-height: 1.55; text-align: right; }
+    .pdf-summary { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid #e4ebea; }
+    .pdf-stat { min-height: 105px; padding: 20px 24px; border-right: 1px solid #e5ecea; }
+    .pdf-stat:last-child { border-right: 0; }
+    .pdf-stat span { display: block; color: #75888d; font-size: 7px; font-weight: 850; letter-spacing: .06em; text-transform: uppercase; }
+    .pdf-stat strong { display: block; margin-top: 8px; color: var(--navy); font-size: 28px; letter-spacing: -.05em; }
+    .pdf-section { padding: 24px 32px; border-bottom: 1px solid #e6eceb; }
+    .pdf-section:last-child { border-bottom: 0; }
+    .pdf-section-head { display: flex; align-items: center; justify-content: space-between; gap: 15px; margin-bottom: 14px; }
+    .pdf-section-head h3 { font-size: 13px; }
+    .pdf-section-head span { color: #879699; font-size: 7px; }
+    .pdf-distribution { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+    .pdf-rating { padding: 12px; border-radius: 10px; background: #f3f7f6; }
+    .pdf-rating b { display: block; margin-bottom: 8px; font-size: 9px; }
+    .pdf-rating strong { display: block; margin-top: 7px; color: var(--teal); font-size: 17px; }
+    .pdf-rating .bar { height: 5px; }
+    .pdf-table-wrap { overflow-x: auto; }
+    .pdf-table th { background: #f2f6f5; }
+    .pdf-table td, .pdf-table th { padding: 10px 8px; }
+    .pdf-table td { vertical-align: top; line-height: 1.45; }
+    .pdf-footer { display: flex; justify-content: space-between; gap: 15px; padding: 15px 32px; background: #f6f9f8; color: #7d8e92; font-size: 7px; }
+
+    .toast {
+      position: fixed;
+      z-index: 50;
+      right: 22px;
+      bottom: 22px;
+      max-width: 330px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 15px;
+      border-radius: 12px;
+      background: var(--navy);
+      color: #fff;
+      box-shadow: 0 20px 50px rgba(9, 33, 44, .28);
+      font-size: 8px;
+      line-height: 1.45;
+      animation: toastIn .22s ease both;
+    }
+    .toast::before { width: 8px; height: 8px; flex: 0 0 auto; border-radius: 50%; background: var(--lime); content: ""; }
+    @keyframes toastIn { from { transform: translateY(9px); opacity: 0; } }
+
+    @media (max-width: 1280px) {
+      .service-grid { grid-template-columns: 205px minmax(380px, 1fr) 315px; }
+      .flow { grid-template-columns: repeat(3, 1fr); }
+      .flow-step:not(:last-child)::after { display: none; }
+    }
+    @media (max-width: 1050px) {
+      .app { grid-template-columns: 78px minmax(0, 1fr); }
+      .sidebar { padding: 20px 12px; }
+      .brand { justify-content: center; padding-inline: 0; }
+      .brand-copy, .nav-label, .nav-button > span:nth-child(2), .nav-button b, .sidebar-card, .operator > div { display: none; }
+      .nav-button { grid-template-columns: 1fr; justify-items: center; padding: 0; }
+      .nav-button.active::before { left: -12px; }
+      .operator { grid-template-columns: 1fr; justify-items: center; padding-inline: 0; }
+      .service-grid { grid-template-columns: 190px minmax(360px, 1fr); }
+      .phone-panel { grid-column: 1 / -1; min-height: 675px; }
+      .phone { height: 610px; }
+      .metric-grid { grid-template-columns: repeat(2, 1fr); }
+      .automation-grid, .report-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 760px) {
+      .app { display: block; }
+      .sidebar { position: static; width: 100%; height: auto; display: grid; grid-template-columns: auto 1fr; align-items: center; padding: 12px 14px; }
+      .brand { margin: 0; padding: 0; }
+      .brand-copy { display: block; }
+      .brand-copy small { display: none; }
+      .nav { display: flex; justify-content: flex-end; gap: 4px; }
+      .nav-button { width: 42px; min-height: 39px; }
+      .nav-button.active::before, .operator { display: none; }
+      .topbar { min-height: 70px; padding: 13px 16px; }
+      .local-badge { display: none; }
+      .top-actions .outline-button { width: 39px; padding: 0; font-size: 0; }
+      .top-actions .outline-button::after { font-size: 14px; content: "↻"; }
+      .view { padding: 14px; }
+      .service-grid { display: flex; min-height: 0; flex-direction: column; }
+      .inbox-panel { display: none; }
+      .agent-panel { min-height: 620px; }
+      .phone-panel { min-height: 680px; }
+      .page-heading { align-items: start; flex-direction: column; }
+      .metric-grid { grid-template-columns: 1fr 1fr; }
+      .metric { min-height: 103px; padding: 15px; }
+      .flow { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 480px) {
+      .topbar-title .eyebrow { display: none; }
+      h1 { font-size: 19px; }
+      .metric-grid { grid-template-columns: 1fr; }
+      .flow { grid-template-columns: 1fr; }
+      .service-grid { gap: 11px; }
+      .agent-panel { min-height: 590px; }
+      .phone-panel { padding: 10px 6px; }
+      .phone { width: 300px; max-width: 100%; height: 595px; }
+      .finish-bar { align-items: stretch; flex-direction: column; }
+      .finish-bar p { display: none; }
+      .finish-bar button { width: 100%; }
+    }
+    @media print {
+      @page { size: A4 landscape; margin: 10mm; }
+      body { background: #fff !important; }
+      .sidebar, .topbar, #serviceView, #automationView, #reportView, .page-heading, .toast { display: none !important; }
+      .app, .workspace, #presentationView { display: block !important; width: 100% !important; margin: 0 !important; padding: 0 !important; }
+      .pdf-report { width: 100% !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+      .pdf-table-wrap { overflow: visible !important; }
+      .pdf-table tr { break-inside: avoid; }
+      .pdf-report-header, .pdf-summary, .pdf-section { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark">VA</span>
+        <div class="brand-copy"><strong>VozAtiva</strong><small>Central de relacionamento</small></div>
+      </div>
+
+      <span class="nav-label">OPERAÇÃO</span>
+      <nav class="nav" aria-label="Navegação principal">
+        <button class="nav-button active" type="button" data-view-target="serviceView" data-title="Atendimento via WhatsApp">
+          <span class="nav-icon">W</span><span>Atendimento</span><b>3</b>
+        </button>
+        <button class="nav-button" type="button" data-view-target="automationView" data-title="Fluxo automático">
+          <span class="nav-icon">⚡</span><span>Automações</span>
+        </button>
+        <button class="nav-button" type="button" data-view-target="reportView" data-title="Todas as avaliações">
+          <span class="nav-icon">↗</span><span>Avaliações</span>
+        </button>
+        <button class="nav-button" type="button" data-view-target="presentationView" data-title="PDF das avaliações">
+          <span class="nav-icon">▣</span><span>PDF das avaliações</span>
+        </button>
+      </nav>
+
+      <section class="sidebar-card">
+        <div class="sidebar-card-head"><span class="live-dot"></span> P.A. em operação</div>
+        <p>01 posição de atendimento conectada ao canal WhatsApp.</p>
+        <div class="hours">
+          <span>Segunda a sexta</span><b>08h–20h</b>
+          <span>Sábados</span><b>09h–14h</b>
+        </div>
+      </section>
+
+      <div class="operator">
+        <span class="operator-avatar">AC</span>
+        <div><strong>Ana Carolina</strong><small>Operadora • online</small></div>
+      </div>
+    </aside>
+
+    <main class="workspace">
+      <header class="topbar">
+        <div class="topbar-title">
+          <span class="eyebrow">CENTRAL OMNICHANNEL • DEMONSTRAÇÃO</span>
+          <h1 id="pageTitle">Atendimento via WhatsApp</h1>
+        </div>
+        <div class="top-actions">
+          <span class="local-badge">Simulação local • nenhum envio real</span>
+          <button class="outline-button" id="resetDemo" type="button">↻ Reiniciar demonstração</button>
+        </div>
+      </header>
+
+      <section class="view" id="serviceView">
+        <div class="demo-note">
+          <span class="demo-note-icon">i</span>
+          <div><strong>Use os dois lados da demonstração.</strong> À esquerda, a operadora envia mensagens; no celular, o cliente responde pelo WhatsApp. Ao encerrar, a pesquisa aparece automaticamente na mesma conversa.</div>
+        </div>
+
+        <div class="service-grid">
+          <section class="panel inbox-panel">
+            <div class="panel-head">
+              <div><h3>Caixa de entrada</h3><p>Conversas do WhatsApp</p></div>
+              <span class="connected">Conectado</span>
+            </div>
+            <div class="inbox-tools">
+              <label class="mini-search">⌕ <input type="search" placeholder="Buscar contato ou protocolo" aria-label="Buscar contato"></label>
+            </div>
+            <div class="inbox-tabs">
+              <button class="inbox-tab active" type="button">Em atendimento</button>
+              <button class="inbox-tab" type="button">Aguardando</button>
+              <button class="inbox-tab" type="button">Resolvidos</button>
+            </div>
+            <div class="inbox-list">
+              <button class="conversation-row selected" type="button">
+                <span class="avatar green">MC</span>
+                <span class="conversation-copy"><strong>Mariana Costa</strong><small id="inboxPreview">Preciso da segunda via...</small></span>
+                <span class="conversation-meta"><time id="inboxTime">10:21</time><i class="unread" id="unreadCount">1</i></span>
+              </button>
+              <button class="conversation-row" type="button" data-static-contact>
+                <span class="avatar">RL</span>
+                <span class="conversation-copy"><strong>Roberto Lima</strong><small>Aguardando um atendente</small></span>
+                <span class="conversation-meta"><time>10:19</time><i class="unread">2</i></span>
+              </button>
+              <button class="conversation-row" type="button" data-static-contact>
+                <span class="avatar gold">JS</span>
+                <span class="conversation-copy"><strong>Joana Silva</strong><small>Pesquisa respondida • nota 5</small></span>
+                <span class="conversation-meta"><time>10:12</time><i class="tiny-status">CSAT</i></span>
+              </button>
+            </div>
+            <div class="queue-footer"><b>Fila receptiva monitorada</b>Novas mensagens entram na fila e são registradas com horário, protocolo e histórico.</div>
+          </section>
+
+          <section class="panel agent-panel">
+            <div class="panel-head">
+              <span class="avatar green agent-avatar">MC</span>
+              <div class="agent-title"><strong>Mariana Costa</strong><small>WhatsApp • +55 11 9••••-4821 • cliente identificado no CRM</small></div>
+              <span class="protocol">#WA-07231</span>
+              <button class="chat-reset-button" id="resetChat" type="button" title="Restaurar apenas esta conversa">↻ Resetar chat</button>
+            </div>
+            <div class="stage-strip" id="stageStrip">
+              <span class="stage done" data-stage="received"><i></i>Recebido</span>
+              <span class="stage active" data-stage="service"><i></i>Atendimento</span>
+              <span class="stage" data-stage="resolved"><i></i>Concluído</span>
+              <span class="stage" data-stage="survey"><i></i>Pesquisa</span>
+            </div>
+            <div class="agent-chat" id="agentChat" aria-live="polite"></div>
+            <div class="agent-actions">
+              <div class="quick-replies" aria-label="Respostas rápidas">
+                <button class="quick-reply" type="button" data-quick="Olá, Mariana! Sou Ana, da equipe de atendimento. Vou cuidar da sua solicitação.">Saudação</button>
+                <button class="quick-reply" type="button" data-quick="A segunda via já foi localizada. Posso encaminhar o documento por aqui?">2ª via localizada</button>
+                <button class="quick-reply" type="button" data-quick="Sua solicitação foi registrada com sucesso no protocolo WA-07231.">Confirmar protocolo</button>
+                <button class="quick-reply" type="button" data-quick="Há mais alguma informação em que eu possa ajudar?">Algo mais?</button>
+              </div>
+              <form class="agent-composer" id="agentForm">
+                <input id="agentInput" autocomplete="off" placeholder="Responder ao cliente pelo WhatsApp..." aria-label="Mensagem da operadora">
+                <button type="submit" aria-label="Enviar mensagem">➤</button>
+              </form>
+              <div class="finish-bar">
+                <p>Ao concluir, a automação envia a pesquisa<br>no mesmo chat do WhatsApp.</p>
+                <button class="danger-button" id="finishService" type="button">✓ Encerrar atendimento e enviar pesquisa</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel phone-panel">
+            <div>
+              <div class="phone-caption"><span>VISÃO DO CLIENTE</span><span>Responda no celular abaixo</span></div>
+              <div class="phone">
+                <div class="phone-status"><span id="phoneClock">10:21</span><span>◔ ᯤ 87%</span></div>
+                <div class="phone-header">
+                  <span class="back-arrow">‹</span>
+                  <span class="business-avatar">VA</span>
+                  <span class="phone-header-copy"><strong>VozAtiva Atendimento</strong><small>conta comercial • online</small></span>
+                  <span class="phone-header-actions">⌕ ⋮</span>
+                </div>
+                <div class="phone-chat" id="phoneChat" aria-live="polite"></div>
+                <form class="phone-composer" id="customerForm">
+                  <label class="phone-input-wrap"><span>☺</span><input id="customerInput" autocomplete="off" placeholder="Mensagem" aria-label="Mensagem do cliente"><span>⌕</span></label>
+                  <button class="phone-send" type="submit" aria-label="Enviar mensagem">➤</button>
+                </form>
+                <button class="sheet-overlay" id="sheetOverlay" type="button" aria-label="Fechar notas" hidden></button>
+                <section class="rating-sheet" id="ratingSheet" aria-label="Escolha da nota" hidden>
+                  <h3>Como foi o atendimento?</h3>
+                  <p>Toque em uma nota para enviar pela conversa.</p>
+                  <div id="ratingOptions"></div>
+                </section>
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section class="view" id="automationView" hidden>
+        <div class="page-heading">
+          <div><span class="eyebrow">JORNADA PÓS-ATENDIMENTO</span><h2>Automação dentro do WhatsApp</h2><p>O fluxo mantém o cliente no canal em que ele já está conversando. A pesquisa é disparada somente depois que a operadora marca a conversa como concluída.</p></div>
+        </div>
+
+        <div class="metric-grid">
+          <article class="metric dark"><span class="metric-icon">W</span><div><p>Canal da jornada</p><strong>100%</strong><small>WhatsApp, do início à avaliação</small></div></article>
+          <article class="metric"><span class="metric-icon">⚡</span><div><p>Tempo do disparo</p><strong>1s</strong><small>Após a resolução da conversa</small></div></article>
+          <article class="metric"><span class="metric-icon">☷</span><div><p>Etapas do cliente</p><strong>2</strong><small>Nota e comentário opcional</small></div></article>
+          <article class="metric"><span class="metric-icon">◉</span><div><p>Envio por conversa</p><strong>1×</strong><small>Evita duplicidade e fadiga</small></div></article>
+        </div>
+
+        <div class="automation-grid">
+          <section class="panel content-panel">
+            <div class="content-panel-head">
+              <div><h3>Fluxo configurado</h3><p>Pesquisa pós-atendimento e respostas por palavra-chave</p></div>
+              <label class="switch" title="Ativar respostas automáticas"><input id="automationToggle" type="checkbox" checked><i></i></label>
+            </div>
+
+            <div class="flow">
+              <div class="flow-step"><span>1</span><b>Cliente escreve</b><small>A janela de atendimento é iniciada pela mensagem no WhatsApp.</small></div>
+              <div class="flow-step"><span>2</span><b>Bot faz triagem</b><small>Identifica intenção e envia uma resposta automática curta.</small></div>
+              <div class="flow-step"><span>3</span><b>Operadora atende</b><small>Consulta o CRM e responde pelo painel.</small></div>
+              <div class="flow-step"><span>4</span><b>Conversa resolvida</b><small>A operadora encerra e o protocolo é fechado.</small></div>
+              <div class="flow-step"><span>5</span><b>Pesquisa no chat</b><small>Cliente dá nota e comentário sem sair do WhatsApp.</small></div>
+            </div>
+
+            <h3 style="margin-bottom:10px">Exemplos de respostas automáticas</h3>
+            <div class="rules">
+              <div class="rule"><code>“segunda via”</code><p>“Entendi que você precisa de uma segunda via. Vou organizar os dados e encaminhar para a atendente.”</p></div>
+              <div class="rule"><code>“horário”</code><p>“Atendemos de segunda a sexta, das 08h às 20h, e aos sábados, das 09h às 14h.”</p></div>
+              <div class="rule"><code>“protocolo”</code><p>“Seu atendimento está registrado no protocolo WA-07231. Já vou verificar o andamento.”</p></div>
+              <div class="rule"><code>sem regra</code><p>“Recebi sua mensagem. Uma atendente continuará o atendimento por aqui.”</p></div>
+            </div>
+
+            <div class="market-note"><b>Padrão aplicado após a pesquisa:</b> disparo automático quando a conversa é resolvida, pergunta curta, avaliação numérica e comentário opcional. A resposta fica vinculada ao protocolo e aparece nos relatórios.</div>
+          </section>
+
+          <aside class="panel content-panel">
+            <div class="content-panel-head"><div><h3>Modelo da pesquisa</h3><p>Prévia da mensagem no WhatsApp</p></div></div>
+            <div class="template-preview">
+              <div class="template-preview-head">VozAtiva Atendimento</div>
+              <div class="template-preview-chat">
+                <div class="template-bubble">
+                  <div><b>Atendimento concluído ✓</b><p>Mariana, sua solicitação foi finalizada no protocolo WA-07231. Como você avalia o atendimento recebido?</p></div>
+                  <button type="button">☷ Avaliar atendimento</button>
+                </div>
+              </div>
+            </div>
+            <div class="compliance-list">
+              <div class="compliance-item"><span>24</span><div><b>Janela de atendimento</b><small>Enquanto a janela de 24 horas está aberta, a conversa pode continuar com mensagens livres.</small></div></div>
+              <div class="compliance-item"><span>✓</span><div><b>Modelo aprovado</b><small>Fora da janela, o envio da pesquisa deve usar um modelo previamente aprovado.</small></div></div>
+              <div class="compliance-item"><span>1×</span><div><b>Controle de duplicidade</b><small>A pesquisa é enviada uma única vez por protocolo concluído.</small></div></div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="view" id="reportView" hidden>
+        <div class="page-heading">
+          <div><span class="eyebrow">HISTÓRICO COMPLETO</span><h2>Todas as avaliações salvas</h2><p>Cada resposta feita no WhatsApp permanece registrada nesta aba, vinculada ao cliente e ao protocolo. Os indicadores são recalculados automaticamente.</p></div>
+          <div class="report-toolbar">
+            <button class="outline-button" id="exportCsv" type="button">↓ Exportar CSV</button>
+          </div>
+        </div>
+
+        <div class="metric-grid">
+          <article class="metric dark"><span class="metric-icon">★</span><div><p>CSAT médio</p><strong id="metricAverage">—</strong><small>Escala de 1 a 5</small></div></article>
+          <article class="metric"><span class="metric-icon">✓</span><div><p>Respostas</p><strong id="metricResponses">0</strong><small>Avaliações armazenadas</small></div></article>
+          <article class="metric"><span class="metric-icon">↗</span><div><p>Satisfação</p><strong id="metricPositive">—</strong><small>Notas 4 e 5</small></div></article>
+          <article class="metric"><span class="metric-icon">◉</span><div><p>Resolvidos</p><strong id="metricResolved">—</strong><small>Problema totalmente resolvido</small></div></article>
+        </div>
+
+        <div class="report-grid">
+          <section class="panel report-panel">
+            <div class="panel-head">
+              <div><h3>Histórico de avaliações</h3><p>Todos os registros salvos no banco local</p></div>
+              <span class="database-status">Banco local ativo</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Data</th><th>Cliente / protocolo</th><th>Nota</th><th>Resolvido?</th><th>Tempo</th><th>Comentário</th></tr></thead>
+                <tbody id="reportRows"></tbody>
+              </table>
+              <div class="empty-state" id="emptyReports" hidden>Nenhuma avaliação registrada. Conclua o atendimento e responda à pesquisa no celular.</div>
+            </div>
+          </section>
+
+          <aside class="panel chart-card">
+            <h3>Distribuição das notas</h3>
+            <div class="score-big"><strong id="chartAverage">—</strong><span>média<br>geral</span></div>
+            <div class="breakdown" id="breakdown"></div>
+            <div class="storage-note"><b>Onde os dados ficam?</b><br>Este protótipo usa o banco IndexedDB do próprio navegador, com contingência em armazenamento local. Não transmite dados nem depende de servidor.</div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="view" id="presentationView" hidden>
+        <div class="page-heading">
+          <div><span class="eyebrow">DOCUMENTO EXPORTÁVEL</span><h2>PDF das avaliações</h2><p>Este documento contém somente os resultados das pesquisas: indicadores, distribuição das notas e todas as respostas registradas.</p></div>
+          <button class="primary-button" id="printEvaluationPdf" type="button">↓ Exportar avaliações em PDF</button>
+        </div>
+
+        <article class="pdf-report" id="evaluationPdf">
+          <header class="pdf-report-header">
+            <div>
+              <div class="pdf-brand"><span>VA</span> VozAtiva</div>
+              <h2>Relatório de avaliações</h2>
+              <p>Pesquisas de satisfação realizadas pelo WhatsApp após a conclusão do atendimento.</p>
+            </div>
+            <div class="pdf-meta">Gerado em<br><b id="pdfGeneratedAt">—</b><br>Canal: WhatsApp</div>
+          </header>
+
+          <div class="pdf-summary">
+            <div class="pdf-stat"><span>Total de avaliações</span><strong id="pdfTotal">0</strong></div>
+            <div class="pdf-stat"><span>Nota média</span><strong id="pdfAverage">—</strong></div>
+            <div class="pdf-stat"><span>Notas 4 e 5</span><strong id="pdfPositive">—</strong></div>
+            <div class="pdf-stat"><span>Resolução total</span><strong id="pdfResolved">—</strong></div>
+          </div>
+
+          <section class="pdf-section">
+            <div class="pdf-section-head"><h3>Distribuição das notas</h3><span>Escala de 1 a 5</span></div>
+            <div class="pdf-distribution" id="pdfDistribution"></div>
+          </section>
+
+          <section class="pdf-section">
+            <div class="pdf-section-head"><h3>Todas as avaliações registradas</h3><span id="pdfRecordCount">0 registros</span></div>
+            <div class="pdf-table-wrap">
+              <table class="pdf-table">
+                <thead><tr><th>Data</th><th>Cliente</th><th>Protocolo</th><th>Nota</th><th>Resolução</th><th>Tempo</th><th>Comentário</th></tr></thead>
+                <tbody id="pdfRows"></tbody>
+              </table>
+              <div class="empty-state" id="pdfEmpty" hidden>Nenhuma avaliação registrada.</div>
+            </div>
+          </section>
+
+          <footer class="pdf-footer"><span>VozAtiva • Relatório de satisfação</span><span>Dados armazenados localmente nesta demonstração</span></footer>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const $ = (selector, root = document) => root.querySelector(selector);
+      const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+      const STORAGE_KEY = "vozativa-whatsapp-demo-state-v4";
+      const FALLBACK_SURVEYS_KEY = "vozativa-whatsapp-demo-surveys-v2";
+      const DB_NAME = "vozativa_whatsapp_demo";
+      const DB_VERSION = 1;
+      const STORE_NAME = "survey_responses";
+      const protocol = "WA-07231";
+      let toastTimer;
+      let dbPromise;
+      let pendingSurveyId = null;
+
+      const initialMessages = [
+        { id: "m1", from: "customer", text: "Olá! Preciso da segunda via do meu boleto.", time: "10:18" },
+        { id: "m2", from: "bot", text: "Olá, Mariana! 👋 Entendi que você precisa de uma segunda via. Vou organizar os dados e encaminhar para a atendente.", time: "10:18" },
+        { id: "m3", from: "agent", text: "Bom dia, Mariana! Sou Ana, da equipe de atendimento. Localizei seu cadastro e já estou verificando o documento.", time: "10:19" },
+        { id: "m4", from: "customer", text: "Obrigada! Pode mandar por aqui mesmo.", time: "10:20" },
+        { id: "m5", from: "agent", text: "Claro. A segunda via foi emitida e encaminhada. Sua solicitação ficou registrada no protocolo WA-07231.", time: "10:21" }
+      ];
+
+      const ratingLabels = {
+        1: { label: "Muito ruim", emoji: "😞" },
+        2: { label: "Ruim", emoji: "🙁" },
+        3: { label: "Regular", emoji: "😐" },
+        4: { label: "Bom", emoji: "🙂" },
+        5: { label: "Excelente", emoji: "😍" }
+      };
+
+      const defaultState = () => ({
+        status: "service",
+        surveyStep: "none",
+        surveyDraft: {
+          score: 0,
+          resolution: "",
+          speed: "",
+          comment: ""
+        },
+        messages: initialMessages.map(message => ({ ...message })),
+        automation: true,
+        surveySent: false,
+        genericReplySent: false
+      });
+
+      let state = loadState();
+
+      function loadState() {
+        try {
+          const stored = JSON.parse(localStorage.getItem(STORAGE_KEY));
+          if (stored && Array.isArray(stored.messages)) {
+            const base = defaultState();
+            return {
+              ...base,
+              ...stored,
+              surveyDraft: {
+                ...base.surveyDraft,
+                ...(stored.surveyDraft || {})
+              }
+            };
+          }
+        } catch (error) {
+          console.warn("Não foi possível ler o estado local.", error);
+        }
+        return defaultState();
+      }
+
+      function persistState() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      }
+
+      function nowTime() {
+        return new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" }).format(new Date());
+      }
+
+      function formatDate(value) {
+        return new Intl.DateTimeFormat("pt-BR", {
+          day: "2-digit",
+          month: "2-digit",
+          year: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit"
+        }).format(new Date(value));
+      }
+
+      function escapeHtml(value = "") {
+        return String(value)
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;")
+          .replaceAll("'", "&#039;");
+      }
+
+      function showToast(message) {
+        const toast = $("#toast");
+        toast.textContent = message;
+        toast.hidden = false;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { toast.hidden = true; }, 3600);
+      }
+
+      function addMessage(from, text, extra = {}) {
+        const message = {
+          id: `m-${Date.now()}-${Math.random().toString(16).slice(2)}`,
+          from,
+          text,
+          time: nowTime(),
+          ...extra
+        };
+        state.messages.push(message);
+        persistState();
+        renderConversation();
+        return message;
+      }
+
+      function surveyQuestionMarkup(question) {
+        if (state.surveyStep !== question) {
+          return '<div class="wa-answer-sent">✓ Resposta enviada no chat e recebida pela atendente</div>';
+        }
+
+        if (question === "score") {
+          return `
+            <div class="wa-survey-form">
+              <div class="wa-form-question">
+                <b>1. Qual nota você dá ao atendimento?</b>
+                <div class="wa-form-options scores">
+                  ${[1, 2, 3, 4, 5].map(score => {
+                    const meta = ratingLabels[score];
+                    return `<button class="wa-form-option" type="button" data-survey-answer="score" data-survey-value="${score}" aria-label="Enviar nota ${score}: ${meta.label}"><span>${meta.emoji}</span>${score}</button>`;
+                  }).join("")}
+                </div>
+                <span class="wa-step-hint">Toque em uma nota para enviá-la agora no chat.</span>
+              </div>
+            </div>
+          `;
+        }
+
+        if (question === "resolution") {
+          return `
+            <div class="wa-survey-form">
+              <div class="wa-form-question">
+                <b>2. Sua solicitação foi resolvida?</b>
+                <div class="wa-form-options">
+                  <button class="wa-form-option" type="button" data-survey-answer="resolution" data-survey-value="total">Sim, totalmente</button>
+                  <button class="wa-form-option" type="button" data-survey-answer="resolution" data-survey-value="partial">Parcialmente</button>
+                  <button class="wa-form-option" type="button" data-survey-answer="resolution" data-survey-value="no">Não</button>
+                </div>
+                <span class="wa-step-hint">Sua escolha será enviada imediatamente.</span>
+              </div>
+            </div>
+          `;
+        }
+
+        if (question === "speed") {
+          return `
+            <div class="wa-survey-form">
+              <div class="wa-form-question">
+                <b>3. Como foi o tempo de atendimento?</b>
+                <div class="wa-form-options">
+                  <button class="wa-form-option" type="button" data-survey-answer="speed" data-survey-value="fast">Rápido</button>
+                  <button class="wa-form-option" type="button" data-survey-answer="speed" data-survey-value="adequate">Adequado</button>
+                  <button class="wa-form-option" type="button" data-survey-answer="speed" data-survey-value="slow">Demorado</button>
+                </div>
+                <span class="wa-step-hint">Sua escolha será enviada imediatamente.</span>
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          <form class="wa-survey-form" id="surveyCommentForm">
+            <div class="wa-form-question">
+              <b>4. Quer deixar um comentário? <span style="font-weight:500;color:#829095">(opcional)</span></b>
+              <textarea class="wa-form-comment" name="comment" maxlength="500" placeholder="Digite seu comentário..."></textarea>
+              <div class="wa-comment-actions">
+                <button class="wa-form-submit" type="submit">➤ ENVIAR COMENTÁRIO E CONCLUIR</button>
+                <button class="wa-comment-skip" type="button" data-skip-comment>Concluir sem comentário</button>
+              </div>
+            </div>
+          </form>
+        `;
+      }
+
+      function surveyCompleteMarkup() {
+        return `
+          <div class="wa-survey-complete">
+            <b>✓ Avaliação enviada com sucesso</b>
+            Todas as respostas apareceram nesta conversa e foram registradas na aba Avaliações.
+            <button type="button" data-restart-survey>Responder nova avaliação</button>
+          </div>
+        `;
+      }
+
+      function bindPhoneSurveyControls() {
+        $$("[data-survey-answer]", $("#phoneChat")).forEach(button => {
+          button.addEventListener("click", () => handleSurveyAnswer(button.dataset.surveyAnswer, button.dataset.surveyValue));
+        });
+
+        const commentForm = $("#surveyCommentForm");
+        if (commentForm) {
+          commentForm.addEventListener("submit", event => {
+            event.preventDefault();
+            finishSurvey(event.currentTarget.querySelector('[name="comment"]').value);
+          });
+        }
+
+        const skipButton = $("[data-skip-comment]", $("#phoneChat"));
+        if (skipButton) skipButton.addEventListener("click", () => finishSurvey(""));
+
+        const restartButton = $("[data-restart-survey]", $("#phoneChat"));
+        if (restartButton) restartButton.addEventListener("click", restartSurvey);
+      }
+
+      function renderConversation() {
+        const agentChat = $("#agentChat");
+        const phoneChat = $("#phoneChat");
+        agentChat.innerHTML = '<span class="date-chip">HOJE • CONVERSA INICIADA PELO CLIENTE NO WHATSAPP</span>';
+        phoneChat.innerHTML = '<span class="encryption">🔒 As mensagens são protegidas com criptografia de ponta a ponta.</span><span class="phone-day">HOJE</span>';
+
+        state.messages.forEach(message => {
+          if (message.from === "system") {
+            const system = document.createElement("span");
+            system.className = "system-message";
+            system.textContent = message.text;
+            agentChat.appendChild(system);
+            return;
+          }
+
+          const agentBubble = document.createElement("div");
+          const agentDirection = message.from === "customer" ? "" : " out";
+          const botClass = message.from === "bot" ? " bot" : "";
+          agentBubble.className = `agent-message${agentDirection}${botClass}`;
+          const author = message.from === "customer" ? "Cliente • WhatsApp" : message.from === "bot" ? "Automação VozAtiva" : "Ana Carolina • Operadora";
+          agentBubble.innerHTML = `<span class="message-author">${author}</span><p>${escapeHtml(message.text)}</p>${message.template ? '<span class="template-tag">MODELO DE PESQUISA • WHATSAPP</span>' : ""}<time class="message-time">${escapeHtml(message.time)}</time>`;
+          agentChat.appendChild(agentBubble);
+
+          if (state.status === "survey" && !message.surveyFlow) return;
+
+          const phoneBubble = document.createElement("div");
+          const phoneDirection = message.from === "customer" ? " out" : "";
+          if (message.template) {
+            phoneBubble.className = "wa-message wa-template";
+            phoneBubble.innerHTML = `<div class="wa-template-body"><strong class="wa-template-title">Atendimento concluído ✓</strong><p>${escapeHtml(message.text)}</p><time class="wa-time">${escapeHtml(message.time)}</time><div style="clear:both"></div></div>${surveyQuestionMarkup(message.surveyQuestion || "score")}`;
+          } else if (message.surveyQuestion) {
+            phoneBubble.className = "wa-message";
+            phoneBubble.innerHTML = `${escapeHtml(message.text)}<time class="wa-time">${escapeHtml(message.time)}</time><div style="clear:both"></div>${surveyQuestionMarkup(message.surveyQuestion)}`;
+          } else if (message.surveyComplete) {
+            phoneBubble.className = "wa-message";
+            phoneBubble.innerHTML = `${escapeHtml(message.text)}<time class="wa-time">${escapeHtml(message.time)}</time><div style="clear:both"></div>${surveyCompleteMarkup()}`;
+          } else {
+            phoneBubble.className = `wa-message${phoneDirection}`;
+            phoneBubble.innerHTML = `${escapeHtml(message.text)}<time class="wa-time">${escapeHtml(message.time)}</time>`;
+          }
+          phoneChat.appendChild(phoneBubble);
+        });
+
+        if (state.status === "survey" && !phoneChat.querySelector("[data-survey-answer], #surveyCommentForm, .wa-survey-complete")) {
+          const guaranteedSurvey = document.createElement("div");
+          guaranteedSurvey.className = "wa-message wa-template";
+          guaranteedSurvey.innerHTML = state.surveyStep === "complete"
+            ? `<div class="wa-template-body"><strong class="wa-template-title">Pesquisa concluída</strong></div>${surveyCompleteMarkup()}`
+            : `<div class="wa-template-body"><strong class="wa-template-title">Pesquisa de satisfação</strong><p>Responda pelo próprio chat.</p></div>${surveyQuestionMarkup(state.surveyStep)}`;
+          phoneChat.appendChild(guaranteedSurvey);
+        }
+
+        bindPhoneSurveyControls();
+
+        requestAnimationFrame(() => {
+          agentChat.scrollTop = agentChat.scrollHeight;
+          phoneChat.scrollTop = phoneChat.scrollHeight;
+        });
+
+        const latestCustomerMessage = [...state.messages].reverse().find(message => message.from === "customer");
+        if (latestCustomerMessage) {
+          $("#inboxPreview").textContent = latestCustomerMessage.text;
+          $("#inboxTime").textContent = latestCustomerMessage.time;
+        }
+        $("#unreadCount").hidden = true;
+        updateStages();
+        updateComposers();
+      }
+
+      function updateStages() {
+        const order = ["received", "service", "resolved", "survey"];
+        const currentIndex = order.indexOf(state.status);
+        $$(".stage").forEach((stage, index) => {
+          stage.classList.toggle("done", index < currentIndex);
+          stage.classList.toggle("active", index === currentIndex);
+        });
+      }
+
+      function updateComposers() {
+        const serviceClosed = state.status === "resolved" || state.status === "survey";
+        $("#agentInput").disabled = serviceClosed;
+        $("#agentForm").querySelector("button").disabled = serviceClosed;
+        $$(".quick-reply").forEach(button => { button.disabled = serviceClosed; });
+        $("#finishService").disabled = state.surveySent;
+        $("#finishService").textContent = state.surveySent ? "✓ Atendimento encerrado • pesquisa enviada" : "✓ Encerrar atendimento e enviar pesquisa";
+        $("#customerInput").placeholder = state.surveyStep === "awaiting-comment" ? "Digite seu comentário sobre o atendimento" : "Mensagem";
+      }
+
+      function handleCustomerMessage(text) {
+        const clean = text.trim();
+        if (!clean) return;
+        addMessage("customer", clean);
+        $("#customerInput").value = "";
+
+        if (state.status === "survey") return;
+        if (!state.automation) {
+          showToast("Mensagem recebida no painel da operadora.");
+          return;
+        }
+
+        window.setTimeout(() => {
+          const normalized = clean.toLocaleLowerCase("pt-BR");
+          let reply = "";
+          if (normalized.includes("segunda via") || normalized.includes("boleto")) {
+            reply = "Entendi que você precisa de uma segunda via. Vou organizar os dados e encaminhar para a atendente.";
+          } else if (normalized.includes("horário") || normalized.includes("horario")) {
+            reply = "Atendemos de segunda a sexta, das 08h às 20h, e aos sábados, das 09h às 14h.";
+          } else if (normalized.includes("protocolo")) {
+            reply = "Seu atendimento está registrado no protocolo WA-07231. Já vou verificar o andamento.";
+          } else if (normalized.includes("atendente") || normalized.includes("humano")) {
+            reply = "Certo. Vou transferir esta conversa para a nossa atendente.";
+          } else if (!state.genericReplySent) {
+            reply = "Recebi sua mensagem. Uma atendente continuará o atendimento por aqui.";
+            state.genericReplySent = true;
+            persistState();
+          }
+          if (!reply) {
+            showToast("Nova mensagem recebida no painel da operadora.");
+            return;
+          }
+          addMessage("bot", reply);
+          showToast("Resposta automática enviada no WhatsApp simulado.");
+        }, 700);
+      }
+
+      function finishService() {
+        if (state.surveySent) return;
+        state.status = "resolved";
+        state.surveySent = true;
+        state.surveyStep = "score";
+        state.surveyDraft = defaultState().surveyDraft;
+        addMessage("system", `Atendimento ${protocol} encerrado pela operadora. Disparo de CSAT iniciado.`);
+        state.status = "survey";
+        addMessage(
+          "bot",
+          "Mariana, sua solicitação foi finalizada no protocolo WA-07231. Toque em uma resposta: ela será enviada nesta conversa e aparecerá para a atendente.",
+          { template: true, surveyFlow: true, surveyQuestion: "score" }
+        );
+        persistState();
+        renderConversation();
+        showToast("Atendimento concluído e pesquisa exibida no WhatsApp.");
+      }
+
+      function openRatingSheet() {
+        if (state.surveyStep === "complete") {
+          showToast("Esta pesquisa já foi respondida.");
+          return;
+        }
+        $("#ratingSheet").hidden = false;
+        $("#sheetOverlay").hidden = false;
+      }
+
+      function closeRatingSheet() {
+        $("#ratingSheet").hidden = true;
+        $("#sheetOverlay").hidden = true;
+      }
+
+      function selectRating(score) {
+        closeRatingSheet();
+        handleSurveyAnswer("score", String(score));
+      }
+
+      function handleSurveyAnswer(field, value) {
+        if (state.surveyStep !== field) return;
+        const resolutionLabels = { total: "Sim, totalmente", partial: "Parcialmente", no: "Não" };
+        const speedLabels = { fast: "Rápido", adequate: "Adequado", slow: "Demorado" };
+        const score = Number(value);
+        const customerText = field === "score"
+          ? `⭐ Nota do atendimento: ${score} — ${ratingLabels[score].label}`
+          : field === "resolution"
+            ? `✅ Solicitação resolvida: ${resolutionLabels[value]}`
+            : `⏱ Tempo de atendimento: ${speedLabels[value]}`;
+        const nextStep = field === "score" ? "resolution" : field === "resolution" ? "speed" : "comment";
+        const nextText = nextStep === "resolution"
+          ? "A sua solicitação foi resolvida?"
+          : nextStep === "speed"
+            ? "Como você avalia o tempo de atendimento?"
+            : "Para finalizar, deseja deixar um comentário? Esta etapa é opcional.";
+
+        state.surveyDraft = {
+          ...defaultState().surveyDraft,
+          ...(state.surveyDraft || {}),
+          [field]: field === "score" ? score : value
+        };
+        state.messages.push({
+          id: `m-survey-customer-${field}-${Date.now()}`,
+          from: "customer",
+          text: customerText,
+          time: nowTime(),
+          surveyFlow: true,
+          surveyResult: true
+        });
+        state.messages.push({
+          id: `m-survey-bot-${nextStep}-${Date.now()}`,
+          from: "bot",
+          text: nextText,
+          time: nowTime(),
+          surveyFlow: true,
+          surveyQuestion: nextStep
+        });
+        state.surveyStep = nextStep;
+        persistState();
+        renderConversation();
+        showToast("Resposta enviada no WhatsApp e exibida para a atendente.");
+      }
+
+      function finishSurvey(comment = "") {
+        if (state.surveyStep !== "comment") return;
+        const cleanComment = String(comment).trim();
+        const draft = {
+          ...defaultState().surveyDraft,
+          ...(state.surveyDraft || {}),
+          comment: cleanComment
+        };
+        if (!draft.score || !draft.resolution || !draft.speed) {
+          showToast("Responda às etapas anteriores antes de concluir.");
+          return;
+        }
+
+        state.surveyDraft = draft;
+        state.messages.push({
+          id: `m-survey-customer-comment-${Date.now()}`,
+          from: "customer",
+          text: cleanComment ? `💬 Comentário: ${cleanComment}` : "💬 Comentário: prefiro não informar.",
+          time: nowTime(),
+          surveyFlow: true,
+          surveyResult: true
+        });
+        const meta = ratingLabels[draft.score];
+        pendingSurveyId = `survey-${protocol}-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+        const record = {
+          id: pendingSurveyId,
+          protocol,
+          contact: "Mariana Costa",
+          phone: "+55 11 9••••-4821",
+          channel: "WhatsApp",
+          agent: "Ana Carolina",
+          score: Number(draft.score),
+          label: meta.label,
+          resolution: draft.resolution,
+          speed: draft.speed,
+          comment: String(draft.comment || "").trim(),
+          createdAt: new Date().toISOString()
+        };
+        const sentAt = Date.now();
+        state.messages.push({
+          id: `m-survey-thanks-${sentAt}`,
+          from: "bot",
+          text: "✓ Respostas recebidas. Obrigado por avaliar! A pesquisa foi registrada e já está disponível na aba Avaliações. 💚",
+          time: nowTime(),
+          surveyFlow: true,
+          surveyResult: true,
+          surveyComplete: true
+        });
+        state.surveyStep = "complete";
+        persistState();
+        renderConversation();
+        saveSurvey(record).then(refreshReports);
+        showToast("Pesquisa concluída, exibida para a atendente e salva.");
+      }
+
+      function restartSurvey() {
+        state.messages = state.messages.filter(message => !message.surveyFlow);
+        state.surveyDraft = defaultState().surveyDraft;
+        state.surveyStep = "score";
+        state.messages.push({
+          id: `m-survey-restart-${Date.now()}`,
+          from: "bot",
+          text: "Vamos começar uma nova avaliação. Toque em uma nota para enviá-la no chat.",
+          time: nowTime(),
+          template: true,
+          surveyFlow: true,
+          surveyQuestion: "score"
+        });
+        persistState();
+        renderConversation();
+        showToast("Nova avaliação pronta para responder no WhatsApp.");
+      }
+
+      function openDatabase() {
+        if (!("indexedDB" in window)) return Promise.reject(new Error("IndexedDB indisponível"));
+        if (dbPromise) return dbPromise;
+        dbPromise = new Promise((resolve, reject) => {
+          const request = indexedDB.open(DB_NAME, DB_VERSION);
+          request.onupgradeneeded = event => {
+            const db = event.target.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) {
+              const store = db.createObjectStore(STORE_NAME, { keyPath: "id" });
+              store.createIndex("protocol", "protocol", { unique: false });
+              store.createIndex("createdAt", "createdAt", { unique: false });
+            }
+          };
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+        return dbPromise;
+      }
+
+      function withTimeout(promise, milliseconds = 700) {
+        return new Promise((resolve, reject) => {
+          const timer = window.setTimeout(() => reject(new Error("Tempo limite do banco local excedido")), milliseconds);
+          Promise.resolve(promise).then(
+            value => {
+              window.clearTimeout(timer);
+              resolve(value);
+            },
+            error => {
+              window.clearTimeout(timer);
+              reject(error);
+            }
+          );
+        });
+      }
+
+      function readLocalSurveyRecords() {
+        try {
+          const records = JSON.parse(localStorage.getItem(FALLBACK_SURVEYS_KEY) || "[]");
+          return Array.isArray(records) ? records : [];
+        } catch (error) {
+          console.warn("Não foi possível ler as avaliações locais.", error);
+          return [];
+        }
+      }
+
+      function upsertLocalSurvey(record) {
+        const records = readLocalSurveyRecords();
+        const index = records.findIndex(item => item.id === record.id);
+        if (index >= 0) records[index] = record;
+        else records.push(record);
+        localStorage.setItem(FALLBACK_SURVEYS_KEY, JSON.stringify(records));
+      }
+
+      async function saveSurvey(record) {
+        // O localStorage é a fonte imediata para a demonstração em file://.
+        // O IndexedDB recebe uma cópia sem bloquear a interação no WhatsApp.
+        upsertLocalSurvey(record);
+        try {
+          await withTimeout((async () => {
+            const db = await openDatabase();
+            await new Promise((resolve, reject) => {
+              const transaction = db.transaction(STORE_NAME, "readwrite");
+              transaction.objectStore(STORE_NAME).put(record);
+              transaction.oncomplete = resolve;
+              transaction.onerror = () => reject(transaction.error);
+            });
+          })());
+        } catch (error) {
+          console.info("Avaliação mantida no armazenamento local principal.", error);
+        }
+        return record;
+      }
+
+      async function getAllSurveys() {
+        const localRecords = readLocalSurveyRecords();
+        try {
+          const databaseRecords = await withTimeout((async () => {
+            const db = await openDatabase();
+            return new Promise((resolve, reject) => {
+              const transaction = db.transaction(STORE_NAME, "readonly");
+              const request = transaction.objectStore(STORE_NAME).getAll();
+              request.onsuccess = () => resolve(request.result);
+              request.onerror = () => reject(request.error);
+            });
+          })());
+          const merged = new Map(databaseRecords.map(record => [record.id, record]));
+          localRecords.forEach(record => merged.set(record.id, record));
+          const records = [...merged.values()];
+          localStorage.setItem(FALLBACK_SURVEYS_KEY, JSON.stringify(records));
+          return records.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+        } catch (error) {
+          return localRecords.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+        }
+      }
+
+      async function clearSurveys() {
+        localStorage.removeItem(FALLBACK_SURVEYS_KEY);
+        try {
+          await withTimeout((async () => {
+            const db = await openDatabase();
+            await new Promise((resolve, reject) => {
+              const transaction = db.transaction(STORE_NAME, "readwrite");
+              transaction.objectStore(STORE_NAME).clear();
+              transaction.oncomplete = resolve;
+              transaction.onerror = () => reject(transaction.error);
+            });
+          })());
+        } catch (error) {
+          console.info("As avaliações do armazenamento local principal foram removidas.", error);
+        }
+      }
+
+      async function seedSurveys() {
+        const existing = await getAllSurveys();
+        if (existing.length) return;
+        const now = Date.now();
+        const seeds = [
+          { id: "seed-1", protocol: "WA-07224", contact: "Joana Silva", channel: "WhatsApp", agent: "Ana Carolina", score: 5, label: "Excelente", resolution: "total", speed: "fast", comment: "Atendimento muito rápido e resolveu tudo.", createdAt: new Date(now - 34 * 60 * 1000).toISOString() },
+          { id: "seed-2", protocol: "WA-07217", contact: "Carlos Mendes", channel: "WhatsApp", agent: "Ana Carolina", score: 4, label: "Bom", resolution: "total", speed: "adequate", comment: "Fui bem orientado.", createdAt: new Date(now - 3 * 60 * 60 * 1000).toISOString() },
+          { id: "seed-3", protocol: "WA-07198", contact: "Patrícia Alves", channel: "WhatsApp", agent: "Ana Carolina", score: 5, label: "Excelente", resolution: "partial", speed: "fast", comment: "", createdAt: new Date(now - 26 * 60 * 60 * 1000).toISOString() }
+        ];
+        await Promise.all(seeds.map(record => saveSurvey(record)));
+      }
+
+      async function refreshReports() {
+        const records = await getAllSurveys();
+        const total = records.length;
+        const average = total ? records.reduce((sum, item) => sum + Number(item.score), 0) / total : 0;
+        const positive = total ? records.filter(item => Number(item.score) >= 4).length / total * 100 : 0;
+        const resolutionAnswers = records.filter(item => item.resolution);
+        const resolved = resolutionAnswers.length ? resolutionAnswers.filter(item => item.resolution === "total").length / resolutionAnswers.length * 100 : 0;
+        const resolutionLabels = { total: "Sim, totalmente", partial: "Parcialmente", no: "Não" };
+        const speedLabels = { fast: "Rápido", adequate: "Adequado", slow: "Demorado" };
+
+        $("#metricAverage").textContent = total ? average.toFixed(1).replace(".", ",") : "—";
+        $("#chartAverage").textContent = total ? average.toFixed(1).replace(".", ",") : "—";
+        $("#metricResponses").textContent = String(total);
+        $("#metricPositive").textContent = total ? `${Math.round(positive)}%` : "—";
+        $("#metricResolved").textContent = resolutionAnswers.length ? `${Math.round(resolved)}%` : "—";
+
+        const rows = $("#reportRows");
+        rows.innerHTML = records.map(record => `
+          <tr>
+            <td>${escapeHtml(formatDate(record.createdAt))}</td>
+            <td><strong>${escapeHtml(record.contact)}</strong><br>${escapeHtml(record.protocol)}</td>
+            <td><span class="score-pill">${escapeHtml(record.score)} ★</span></td>
+            <td>${escapeHtml(resolutionLabels[record.resolution] || "Não informado")}</td>
+            <td>${escapeHtml(speedLabels[record.speed] || "Não informado")}</td>
+            <td>${record.comment ? escapeHtml(record.comment) : '<span style="color:#9aa7aa">Sem comentário</span>'}</td>
+          </tr>
+        `).join("");
+        $("#emptyReports").hidden = total > 0;
+
+        $("#breakdown").innerHTML = [5, 4, 3, 2, 1].map(score => {
+          const count = records.filter(item => Number(item.score) === score).length;
+          const percent = total ? count / total * 100 : 0;
+          return `<div class="breakdown-row"><span>${score} estrelas</span><span class="bar"><i style="width:${percent}%"></i></span><b>${count}</b></div>`;
+        }).join("");
+        refreshPdfReport(records, { average, positive, resolved, resolutionAnswers: resolutionAnswers.length }, resolutionLabels, speedLabels);
+      }
+
+      function refreshPdfReport(records, metrics, resolutionLabels, speedLabels) {
+        const total = records.length;
+        $("#pdfGeneratedAt").textContent = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(new Date());
+        $("#pdfTotal").textContent = String(total);
+        $("#pdfAverage").textContent = total ? metrics.average.toFixed(1).replace(".", ",") : "—";
+        $("#pdfPositive").textContent = total ? `${Math.round(metrics.positive)}%` : "—";
+        $("#pdfResolved").textContent = metrics.resolutionAnswers ? `${Math.round(metrics.resolved)}%` : "—";
+        $("#pdfRecordCount").textContent = `${total} ${total === 1 ? "registro" : "registros"}`;
+        $("#pdfDistribution").innerHTML = [5, 4, 3, 2, 1].map(score => {
+          const count = records.filter(item => Number(item.score) === score).length;
+          const percent = total ? count / total * 100 : 0;
+          return `<div class="pdf-rating"><b>${score} ★</b><span class="bar"><i style="width:${percent}%"></i></span><strong>${count}</strong></div>`;
+        }).join("");
+        $("#pdfRows").innerHTML = records.map(record => `
+          <tr>
+            <td>${escapeHtml(formatDate(record.createdAt))}</td>
+            <td><strong>${escapeHtml(record.contact)}</strong></td>
+            <td>${escapeHtml(record.protocol)}</td>
+            <td><span class="score-pill">${escapeHtml(record.score)} ★</span></td>
+            <td>${escapeHtml(resolutionLabels[record.resolution] || "Não informado")}</td>
+            <td>${escapeHtml(speedLabels[record.speed] || "Não informado")}</td>
+            <td>${record.comment ? escapeHtml(record.comment) : "Sem comentário"}</td>
+          </tr>
+        `).join("");
+        $("#pdfEmpty").hidden = total > 0;
+      }
+
+      async function exportCsv() {
+        const records = await getAllSurveys();
+        const lines = [
+          ["Data", "Cliente", "Protocolo", "Canal", "Operadora", "Nota", "Classificacao", "Resolucao", "Tempo", "Comentario"],
+          ...records.map(item => [formatDate(item.createdAt), item.contact, item.protocol, item.channel, item.agent, item.score, item.label, item.resolution || "", item.speed || "", item.comment])
+        ];
+        const csv = "\ufeff" + lines.map(row => row.map(value => `"${String(value ?? "").replaceAll('"', '""')}"`).join(";")).join("\n");
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement("a");
+        anchor.href = url;
+        anchor.download = "vozativa-pesquisas-whatsapp.csv";
+        anchor.click();
+        URL.revokeObjectURL(url);
+        showToast("Relatório CSV gerado com os dados do banco local.");
+      }
+
+      async function resetDemo() {
+        if (!window.confirm("Reiniciar a conversa e restaurar os dados de exemplo desta demonstração?")) return;
+        localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(FALLBACK_SURVEYS_KEY);
+        await clearSurveys();
+        state = defaultState();
+        pendingSurveyId = null;
+        persistState();
+        await seedSurveys();
+        renderConversation();
+        refreshReports();
+        showToast("Demonstração reiniciada.");
+      }
+
+      function resetChat() {
+        if (!window.confirm("Resetar apenas esta conversa? As avaliações já gravadas nos relatórios serão mantidas.")) return;
+        const automationEnabled = state.automation;
+        state = { ...defaultState(), automation: automationEnabled };
+        pendingSurveyId = null;
+        persistState();
+        closeRatingSheet();
+        $("#agentInput").value = "";
+        $("#customerInput").value = "";
+        renderConversation();
+        showToast("Chat restaurado. Os relatórios foram preservados.");
+      }
+
+      function switchView(targetId, title) {
+        $$(".view").forEach(view => { view.hidden = view.id !== targetId; });
+        $$(".nav-button").forEach(button => button.classList.toggle("active", button.dataset.viewTarget === targetId));
+        $("#pageTitle").textContent = title;
+        if (targetId === "reportView" || targetId === "presentationView") refreshReports();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function bindEvents() {
+        $$(".nav-button").forEach(button => button.addEventListener("click", () => switchView(button.dataset.viewTarget, button.dataset.title)));
+
+        $("#agentForm").addEventListener("submit", event => {
+          event.preventDefault();
+          const input = $("#agentInput");
+          const text = input.value.trim();
+          if (!text) return;
+          addMessage("agent", text);
+          input.value = "";
+          showToast("Mensagem entregue no WhatsApp simulado do cliente.");
+        });
+
+        $("#customerForm").addEventListener("submit", event => {
+          event.preventDefault();
+          handleCustomerMessage($("#customerInput").value);
+        });
+
+        $$(".quick-reply").forEach(button => button.addEventListener("click", () => {
+          $("#agentInput").value = button.dataset.quick;
+          $("#agentInput").focus();
+        }));
+
+        $("#finishService").addEventListener("click", finishService);
+        $("#sheetOverlay").addEventListener("click", closeRatingSheet);
+        $("#automationToggle").checked = state.automation;
+        $("#automationToggle").addEventListener("change", event => {
+          state.automation = event.target.checked;
+          persistState();
+          showToast(state.automation ? "Respostas automáticas ativadas." : "Respostas automáticas pausadas.");
+        });
+        $("#exportCsv").addEventListener("click", exportCsv);
+        $("#resetDemo").addEventListener("click", resetDemo);
+        $("#resetChat").addEventListener("click", resetChat);
+        $("#printEvaluationPdf").addEventListener("click", () => {
+          refreshReports().then(() => window.print());
+        });
+
+        document.addEventListener("click", event => {
+          if (event.target.closest("[data-open-rating]")) openRatingSheet();
+          if (event.target.closest("[data-static-contact]")) showToast("Contato ilustrativo. A demonstração interativa está aberta com Mariana Costa.");
+        });
+      }
+
+      function buildRatingOptions() {
+        $("#ratingOptions").innerHTML = [5, 4, 3, 2, 1].map(score => {
+          const meta = ratingLabels[score];
+          return `<button class="rating-option" type="button" data-rating="${score}"><span class="rating-number">${score}</span><span><b>${meta.label}</b><br><small>Enviar nota ${score}</small></span><span class="rating-emoji">${meta.emoji}</span></button>`;
+        }).join("");
+        $$("#ratingOptions [data-rating]").forEach(button => button.addEventListener("click", () => selectRating(Number(button.dataset.rating))));
+      }
+
+      function repairInterruptedSurvey() {
+        state.surveyDraft = {
+          ...defaultState().surveyDraft,
+          ...(state.surveyDraft || {})
+        };
+        const surveyMissing = state.surveySent && !state.messages.some(message => message.template);
+        if (surveyMissing) {
+          state.messages.push({
+            id: `m-survey-recovery-${Date.now()}`,
+            from: "bot",
+            text: "Mariana, sua solicitação foi finalizada no protocolo WA-07231. Toque em uma resposta para enviá-la nesta conversa.",
+            time: nowTime(),
+            template: true,
+            surveyFlow: true,
+            surveyQuestion: "score"
+          });
+          state.status = "survey";
+          state.surveyStep = "score";
+        }
+        const legacySteps = ["prompt", "rating", "rated", "form", "awaiting-comment"];
+        if (state.status === "survey" && legacySteps.includes(state.surveyStep)) {
+          state.surveyStep = "score";
+        }
+        persistState();
+      }
+
+      async function init() {
+        repairInterruptedSurvey();
+        buildRatingOptions();
+        bindEvents();
+        renderConversation();
+        $("#phoneClock").textContent = nowTime();
+        await seedSurveys();
+        await refreshReports();
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
